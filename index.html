@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Etiketten-Check: LMIV &amp; Kosmetik</title>
+<meta name="claude:search" content="Werkzeug zur Prüfung von Verpackungsetiketten. Man lädt mehrere Fotos von Lebensmitteln oder Kosmetika hoch und erhält eine Checkliste, ob die Pflichtangaben nach LMIV (EU 1169/2011) bzw. der EU-Kosmetikverordnung 1223/2009 vorhanden sind. Heller und dunkler Modus, für Smartphones optimiert. Auch bekannt als Kennzeichnungs-Check oder Label-Prüfer.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e2e0d8;--ac:#1f6f5c;--acx:#fff;--ok:#1b7a3d;--okb:#e3f4e8;--bad:#b3261e;--badb:#fbe7e5;--warn:#8a5a00;--warnb:#fff1d6;--na:#5f5e58;--nab:#ecebe5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--card:#222320;--tx:#ecebe6;--mut:#a3a29a;--bd:#383934;--ac:#4fc3a1;--acx:#0d1f19;--ok:#7fd99b;--okb:#17301f;--bad:#ff8f86;--badb:#3a1c1a;--warn:#f2c46b;--warnb:#3a2d10;--na:#b4b3ab;--nab:#2e2f2b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161715;--card:#222320;--tx:#ecebe6;--mut:#a3a29a;--bd:#383934;--ac:#4fc3a1;--acx:#0d1f19;--ok:#7fd99b;--okb:#17301f;--bad:#ff8f86;--badb:#3a1c1a;--warn:#f2c46b;--warnb:#3a2d10;--na:#b4b3ab;--nab:#2e2f2b;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--nab);padding:4px;border-radius:12px;margin-bottom:14px}
+.seg button{border:0;background:transparent;color:var(--tx);padding:10px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.law{font-size:13px;color:var(--mut);margin:-4px 2px 14px}
+.drop{border:2px dashed var(--bd);border-radius:14px;padding:18px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--ac)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:11px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:14px 0}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--nab)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+#status{margin:12px 0;font-size:14px;color:var(--mut)}
+#err{margin:12px 0;padding:12px;border-radius:10px;background:var(--badb);color:var(--bad);display:none}
+.prod{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:16px 0}
+.prod h2{font-size:18px;margin:0 0 8px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;margin-bottom:8px}
+.s-ok{background:var(--okb);color:var(--ok)}.s-bad{background:var(--badb);color:var(--bad)}.s-warn{background:var(--warnb);color:var(--warn)}.s-na{background:var(--nab);color:var(--na)}
+.chk{border-top:1px solid var(--bd);padding:10px 0}
+.chk .t{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;font-weight:600}
+.chk .n{font-size:12px;color:var(--mut);font-weight:400}
+.chk p{margin:4px 0 0;font-size:14px}
+.chk .f{color:var(--mut)}
+.miss{margin-top:10px;padding:10px;background:var(--warnb);color:var(--warn);border-radius:10px;font-size:14px}
+.miss ul{margin:4px 0 0;padding-left:18px}
+.disc{font-size:12px;color:var(--mut);margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Etiketten-Check</h1>
+<p class="sub">Fotos hochladen, Pflichtangaben prüfen. Läuft komplett offline und kostenlos.</p>
+
+<div class="seg" role="group" aria-label="Produktart">
+<button id="mFood" aria-pressed="true">Lebensmittel</button>
+<button id="mCos" aria-pressed="false">Kosmetik</button>
+</div>
+<p class="law" id="law"></p>
+
+<div class="drop" id="drop">
+<div>Fotos der Verpackung: Vorder-/Rückseite, Zutaten, Nährwerte, Anschrift, MHD.</div>
+<div class="row">
+<button class="btn" id="bCam">📷 Foto aufnehmen</button>
+<button class="btn" id="bPick">🖼️ Bilder wählen (mehrere)</button>
+</div>
+</div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fPick" accept="image/*" multiple hidden>
+
+<label class="law" style="display:block;margin:10px 0"><input type="checkbox" id="sep"> Jedes Foto ist ein eigenes Produkt</label>
+<div class="grid" id="grid"></div>
+<div class="row" style="margin-top:0">
+<button class="btn pri" id="bRun" disabled>Jetzt prüfen</button>
+<button class="btn" id="bClr" disabled>Alle entfernen</button>
+</div>
+<div id="status" aria-live="polite"></div>
+<div id="err" role="alert"></div>
+<div id="out"></div>
+<p class="disc">Automatische Texterkennung (OCR) mit festen Prüfregeln, keine KI und keine Rechtsberatung. Geprüft wird nur, ob Angaben im Text vorkommen, nicht ob sie inhaltlich richtig sind. Lesefehler sind möglich. Bei Zweifeln bitte Fachstelle oder Lebensmittelüberwachung fragen.</p>
+</main>
+<script src="tesseract/tesseract.min.js"></script>
+<script>
+(function(){
+var MAX=10,mode='food',items=[],busy=false,ctl=null;
+var $=function(s){return document.querySelector(s)};
+var LAW={food:'Prüfgrundlage: VO (EU) Nr. 1169/2011 (LMIV) inkl. Anhänge II, III und XV.',cos:'Die LMIV gilt nicht für Kosmetika. Prüfgrundlage: VO (EG) Nr. 1223/2009, Art. 19 (Kennzeichnung).'};
+function esc(t,tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function setMode(m){mode=m;$('#mFood').setAttribute('aria-pressed',m==='food');$('#mCos').setAttribute('aria-pressed',m==='cos');$('#law').textContent=LAW[m]}
+$('#mFood').onclick=function(){setMode('food')};$('#mCos').onclick=function(){setMode('cos')};setMode('food');
+function err(m){var e=$('#err');e.textContent=m||'';e.style.display=m?'block':'none'}
+function scale(file){return new Promise(function(res){
+var done=function(b){res(b||file)};
+var img=new Image(),u=URL.createObjectURL(file);
+img.onload=function(){var r=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(done,'image/jpeg',.85)};
+img.onerror=function(){URL.revokeObjectURL(u);done(null)};img.src=u})}
+async function add(files){
+err('');var list=Array.prototype.filter.call(files,function(f){return /^image\//.test(f.type)});
+if(!list.length){err('Bitte Bilddateien auswählen.');return}
+for(var i=0;i<list.length;i++){if(items.length>=MAX){err('Maximal '+MAX+' Bilder pro Prüfung.');break}
+var b=await scale(list[i]);items.push({blob:b,url:URL.createObjectURL(b)})}
+render()}
+function render(){var g=$('#grid');g.textContent='';
+items.forEach(function(it,i){var d=esc(0,'div','th'),im=esc(0,'img');im.src=it.url;im.alt='Foto '+(i+1);
+var x=esc(0,'button','','×');x.setAttribute('aria-label','Foto entfernen');x.onclick=function(){URL.revokeObjectURL(it.url);items.splice(i,1);render()};
+d.appendChild(im);d.appendChild(x);g.appendChild(d)});
+$('#bRun').disabled=busy||!items.length;$('#bClr').disabled=busy||!items.length}
+$('#bCam').onclick=function(){$('#fCam').click()};$('#bPick').onclick=function(){$('#fPick').click()};
+['fCam','fPick'].forEach(function(id){$('#'+id).onchange=function(e){add(e.target.files);e.target.value=''}});
+$('#bClr').onclick=function(){items.forEach(function(i){URL.revokeObjectURL(i.url)});items=[];$('#out').textContent='';render()};
+var dz=$('#drop');
+dz.ondragover=function(e){e.preventDefault();dz.classList.add('over')};dz.ondragleave=function(){dz.classList.remove('over')};
+dz.ondrop=function(e){e.preventDefault();dz.classList.remove('over');add(e.dataTransfer.files)};
+var LBL={ok:['In Ordnung','s-ok'],fehlt:['Fehlt','s-bad'],mangel:['Mangel','s-bad'],unlesbar:['Nicht lesbar','s-warn'],pruefen:['Manuell prüfen','s-warn'],nicht_zutreffend:['Nicht zutreffend','s-na']};
+var GES={konform:['Keine Mängel im Text erkannt','s-ok'],maengel:['Mängel gefunden','s-bad'],unklar:['Unklar, mehr Fotos nötig','s-warn']};
+function show(data){var o=$('#out');o.textContent='';
+(data.produkte||[]).forEach(function(p){var c=esc(0,'section','prod'),g=GES[p.gesamt]||GES.unklar;
+c.appendChild(esc(0,'h2','',p.name||'Produkt'));c.appendChild(esc(0,'span','badge '+g[1],g[0]));
+if(p.zusammenfassung)c.appendChild(esc(0,'p','',p.zusammenfassung));
+(p.pruefpunkte||[]).forEach(function(k){var l=LBL[k.status]||LBL.unlesbar,r=esc(0,'div','chk'),t=esc(0,'div','t'),left=esc(0,'div');
+left.appendChild(esc(0,'div','',k.titel||''));left.appendChild(esc(0,'div','n',k.norm||''));
+t.appendChild(left);t.appendChild(esc(0,'span','badge '+l[1],l[0]));r.appendChild(t);
+if(k.gefunden)r.appendChild(esc(0,'p','f','Gefunden: '+k.gefunden));
+if(k.hinweis)r.appendChild(esc(0,'p','',k.hinweis));c.appendChild(r)});
+if(p.fehlende_fotos&&p.fehlende_fotos.length){var m=esc(0,'div','miss','Zusätzliche Fotos hilfreich:'),u=esc(0,'ul');
+p.fehlende_fotos.forEach(function(f){u.appendChild(esc(0,'li','',f))});m.appendChild(u);c.appendChild(m)}
+o.appendChild(c)});
+if(!o.firstChild)err('Keine auswertbare Antwort erhalten. Bitte erneut versuchen.')}
+/*ENGINE*/
+var U=function(a){return a?a.map(function(x){return x.toLowerCase()}).filter(function(x,i,s){return s.indexOf(x)===i}):[]};
+var R=function(s,g,h){return{status:s,gefunden:g||'',hinweis:h||''}};
+var snip=function(t,re,n){var m=re.exec(t);return m?t.slice(m.index,m.index+(n||150)).trim():''};
+var PLZ=/\b(?:d[- ])?\d{5}\s+[a-zäöüß]{3,}/i,FIRM=/gmbh|\bag\b|\bkg\b|\be\.? ?k\b|\bohg\b|\bltd\b|\bs\.?a\.?\b|\bb\.?v\.?\b|hergestellt (?:von|für)|vertrieb|abgefüllt|inverkehrbringer|hersteller|importeur|produced by|distributed by|verantwortlich|marketed by/i;
+var LOT=/charge|\blos(?:[- ]?nr|nummer)?\b|\blot\b|\bl[ :.]?\d[a-z0-9]{3,}\b/i,DATE=/\b\d{1,2}[./ -]\d{1,2}[./ -]\d{2,4}\b|\b\d{1,2}[./]\d{4}\b/;
+var ALL=/gluten|weizen|roggen|gerste|hafer|dinkel|kamut|krebstier|garnele|krabbe|\bei(?:er)?\b|eigelb|eiklar|fisch|lachs|thunfisch|erdnuss|erdnüsse|soja|milch|molke|laktose|sahne|butter|käse|joghurt|quark|mandel|haselnuss|haselnüsse|walnuss|walnüsse|cashew|pekan|paranuss|pistazie|macadamia|sellerie|senf|sesam|schwefeldioxid|sulfit|lupine|weichtier|muschel/gi;
+var FRAG=/limonene|linalool|citral|geraniol|eugenol|isoeugenol|coumarin|citronellol|farnesol|hexyl cinnamal|benzyl alcohol|benzyl salicylate|benzyl benzoate|cinnamal|cinnamyl alcohol|amyl cinnamal|hydroxycitronellal|methylpropional|isomethyl ionone|evernia|atranol|hydroxyisohexyl/gi;
+var QTY=function(t){return(t.match(/\d+[,.]?\d*\s?(?:kg|g|ml|cl|l|oz)\b/gi)||[]).filter(function(x){return!/^100\s?(g|ml)$/i.test(x.trim())})};
+var zut=function(t){var i=t.search(/zutaten|ingredients/i);if(i<0)return'';var s=t.slice(i,i+700),j=s.search(/nährwert|durchschnittl|brennwert|hergestellt|mindestens|aufbewahr|kühl|spuren/i);return j>20?s.slice(0,j):s};
+var addr=function(t){var p=PLZ.test(t),f=FIRM.test(t);return p&&f?R('ok',snip(t,PLZ,50)):(p||f)?R('pruefen',p?snip(t,PLZ,50):'','Anschrift oder Firmenname nicht vollständig erkannt.'):R('fehlt','','Keine Anschrift mit Postleitzahl erkannt.')};
+var DE=function(t){var n=(t.match(/\b(?:und|mit|aus|von|der|die|das|enthält|nicht|bei|nach|vor|für)\b/gi)||[]).length;return n>=4?R('ok','Deutscher Text erkannt'):R('pruefen','','Wenig deutscher Text erkannt. Pflichtangaben müssen auf Deutsch sein.')};
+var opt=function(re,len,no){return function(t){var s=snip(t,re,len);return s?R('ok',s):R('pruefen','',no)}};
+var claims=function(re,hint){return function(t){var c=U(t.match(re));return c.length?R('pruefen','Erkannt: '+c.join(', '),hint):R('nicht_zutreffend','','Keine auffälligen Werbeaussagen erkannt.')}};
+var a3=function(t){var T=[['Süßungsmittel',/aspartam|acesulfam|sucralose|saccharin|cyclamat|steviolglycosid|\be ?(?:950|951|954|955|960|961|962|969)\b/i,/süßungsmittel/i],['Aspartam',/aspartam|\be ?951\b/i,/phenylalanin/i],['Azofarbstoff',/\be ?(?:102|104|110|122|124|129)\b/i,/aktivität und aufmerksamkeit/i]],miss=[],hit=[];
+T.forEach(function(x){if(x[1].test(t)){hit.push(x[0]);if(!x[2].test(t))miss.push(x[0]+': Pflichthinweis nicht erkannt')}});
+var po=/sorbit|xylit|maltit|mannit|isomalt|erythrit|lactit/i.test(t);
+if(!hit.length&&!po)return R('nicht_zutreffend','','Keine auslösenden Zutaten erkannt.');
+if(miss.length)return R('mangel',hit.join(', '),miss.join('; '));
+return po?R('pruefen',hit.join(', ')+' Polyole erkannt','Bei über 10 % Polyolen nötig: „kann bei übermäßigem Verzehr abführend wirken“.'):R('ok',hit.join(', '),'Pflichthinweis erkannt.')};
+var N7=function(t){var s=t.search(/nährwert|brennwert|energie/i);if(s<0)return R('fehlt','','Keine Nährwertdeklaration erkannt.');var u=t.slice(s),N=[['Brennwert/Energie',/brennwert|energie/i],['Fett',/\bfett\b/i],['gesättigte Fettsäuren',/gesättigt/i],['Kohlenhydrate',/kohlenhydrat/i],['Zucker',/zucker/i],['Eiweiß',/eiwei[sß]|protein/i],['Salz',/\bsalz\b/i]],miss=[],pos=[],h=[];
+N.forEach(function(n){var i=u.search(n[1]);if(i<0)miss.push(n[0]);else pos.push(i)});
+if(!/kj/i.test(u)||!/kcal/i.test(u))h.push('kJ und kcal beide nötig');
+if(!/100\s?(g|ml)/i.test(u))h.push('Bezug „je 100 g/ml“ nicht erkannt');
+if(miss.length)return R('mangel','Fehlt im Text: '+miss.join(', '),h.join('; '));
+if(!pos.every(function(x,i){return!i||x>=pos[i-1]}))h.push('Reihenfolge weicht ab (kann auch an der Texterkennung liegen)');
+return R(h.length?'pruefen':'ok','Alle 7 Pflichtwerte erkannt',h.join('; '))};
+var F=[
+['Bezeichnung des Lebensmittels','Art. 9 Abs. 1 lit. a, Art. 17',function(){return R('pruefen','','Der Produktname lässt sich per Texterkennung nicht sicher bestimmen. Bitte selbst prüfen.')}],
+['Zutatenverzeichnis','Art. 9 Abs. 1 lit. b, Art. 18–20',function(t){var s=snip(t,/zutaten|ingredients/i,140);return s?R('ok',s,'Reihenfolge nach Gewicht und Klassennamen der Zusatzstoffe bitte selbst prüfen.'):R('fehlt','','Kein Verzeichnis mit Überschrift „Zutaten“ erkannt.')}],
+['Allergene hervorgehoben','Art. 9 Abs. 1 lit. c, Art. 21, Anhang II',function(t){var z=zut(t);if(!z)return R('pruefen','','Ohne erkanntes Zutatenverzeichnis nicht prüfbar.');var a=U(z.match(ALL));return R('pruefen',a.length?'Erkannt: '+a.join(', '):'Im Text keine Allergene erkannt','Die Hervorhebung (z. B. Fettdruck) kann die App nicht erkennen. Bitte selbst prüfen.')}],
+['Mengenangabe von Zutaten (QUID)','Art. 22',function(t){var p=zut(t).match(/\d+[,.]?\d*\s?%/g);return p?R('ok','Prozentangaben: '+p.slice(0,4).join(', '),'Prüfen, ob alle im Namen genannten oder hervorgehobenen Zutaten erfasst sind.'):R('pruefen','','Keine Prozentangabe erkannt. Nötig, wenn eine Zutat im Namen genannt oder hervorgehoben ist.')}],
+['Nettofüllmenge','Art. 9 Abs. 1 lit. e, Art. 23',function(t){var c=snip(t,/(?:inhalt|netto\w*|füllmenge)\s*[:.]?\s*(?:ca\.?\s*)?\d+[,.]?\d*\s?(?:kg|g|ml|cl|l)\b|\d+[,.]?\d*\s?(?:kg|g|ml|cl|l)\s?℮/i,40);if(c)return R('ok',c);var q=QTY(t);return q.length?R('pruefen','Menge gefunden: '+q[0],'Kennzeichnung als Nettofüllmenge („Inhalt“, „℮“) nicht eindeutig erkannt.'):R('fehlt','','Keine Füllmengenangabe erkannt.')}],
+['Mindesthaltbarkeits- oder Verbrauchsdatum','Art. 9 Abs. 1 lit. f, Art. 24',function(t){var k=snip(t,/mindestens haltbar[^.]{0,40}|mhd[^.]{0,30}|zu verbrauchen bis[^.]{0,30}|verbrauchsdatum[^.]{0,30}|haltbar bis[^.]{0,30}/i,70);if(!k)return R('fehlt','','Weder „mindestens haltbar bis“ noch „zu verbrauchen bis“ erkannt.');return DATE.test(t)?R('ok',k):R('pruefen',k,'Das Datum selbst wurde nicht erkannt (oft auf Boden oder Deckel).')}],
+['Aufbewahrungs-/Verwendungsbedingungen','Art. 9 Abs. 1 lit. g, Art. 25',opt(/kühl|trocken|lagern|aufbewahr|kühlschrank|nach dem öffnen|dunkel|bei \d+ ?°/i,90,'Nicht erkannt. Nötig, wenn die Haltbarkeit davon abhängt.')],
+['Name und Anschrift des Unternehmers','Art. 9 Abs. 1 lit. h, Art. 8',addr],
+['Ursprungsland / Herkunftsort','Art. 9 Abs. 1 lit. i, Art. 26',opt(/herkunft|ursprungsland|hergestellt in|made in|produkt aus|erzeugt in|abgefüllt in|ursprung/i,60,'Nicht erkannt. Pflicht z. B. bei Irreführungsgefahr und bestimmten Produkten (Fleisch, Honig, Obst, Olivenöl).')],
+['Gebrauchsanleitung','Art. 9 Abs. 1 lit. j, Art. 27',opt(/zubereitung|gebrauchsanweisung|anwendung|kochanleitung|erhitzen|aufbacken|zubereiten/i,80,'Nicht erkannt. Nur nötig, wenn die Verwendung sonst unklar ist.')],
+['Alkoholgehalt','Art. 9 Abs. 1 lit. k, Art. 28',function(t){var a=snip(t,/\d+[,.]?\d*\s?%\s?(?:vol|alc)/i,25);if(a)return R('ok',a);return/\b(?:bier|wein|likör|spirituose|schnaps|vodka|whisky|sekt|rum|gin)\b/i.test(t)?R('fehlt','','Alkoholhaltiges Produkt erkannt, aber kein „% vol.“ gefunden.'):R('nicht_zutreffend','','Kein alkoholisches Getränk erkannt.')}],
+['Nährwertdeklaration','Art. 9 Abs. 1 lit. l, Art. 30–35, Anhang XV',N7],
+['Mindestschriftgröße','Art. 13',function(t,c){return R('pruefen',c!==null?'Ø Erkennungssicherheit '+Math.round(c)+' %':'','x-Höhe mindestens 1,2 mm (0,9 mm bei Packungen unter 80 cm²) lässt sich per Foto nicht messen. Bitte mit Lineal prüfen.')}],
+['Sprache','Art. 15',DE],
+['Los-/Chargenkennzeichnung','Richtlinie 2011/91/EU',opt(LOT,40,'Nicht erkannt (oft eingeprägt oder auf Boden/Deckel).')],
+['Zusätzliche Pflichthinweise','Art. 10, Anhang III',a3],
+['Werbeaussagen','Art. 7; VO (EG) 1924/2006',claims(/gesund|fördert|stärkt|unterstützt|immunsystem|zuckerfrei|ohne zuckerzusatz|fettarm|\blight\b|natürlich|naturrein|\bbio\b|vegan|glutenfrei|laktosefrei|reich an|proteinquelle|ballaststoffquelle/gi,'Nährwert- und gesundheitsbezogene Angaben haben Voraussetzungen (VO (EG) 1924/2006) und dürfen nicht irreführen.')]];
+var C=[
+['Verantwortliche Person (Name, Anschrift)','VO (EG) 1223/2009, Art. 19 Abs. 1 lit. a',addr],
+['Ursprungsland bei Einfuhr','Art. 19 Abs. 1 lit. a',opt(/made in|hergestellt in|ursprungsland|origin|product of|produced in/i,60,'Nicht erkannt. Nur bei Einfuhr aus Drittländern nötig.')],
+['Nennfüllmenge','Art. 19 Abs. 1 lit. b',function(t){var q=QTY(t);return q.length?R('ok',q[0]):R('fehlt','','Keine Füllmengenangabe erkannt.')}],
+['Mindesthaltbarkeit / PAO','Art. 19 Abs. 1 lit. c',opt(/mindestens haltbar[^.]{0,30}|haltbar bis[^.]{0,30}|best before|\bexp\b[^.]{0,20}|verwendbar[^.]{0,30}|\b\d{1,2} ?m\b/i,60,'Nicht erkannt. Sanduhr- und Tiegel-Symbole kann die Texterkennung nicht sicher lesen.')],
+['Vorsichtsmaßnahmen, Warnhinweise','Art. 19 Abs. 1 lit. d, Anhänge III–VI',opt(/vorsicht|warnhinweis|augenkontakt|außerhalb der reichweite|nur äußerlich|nicht einnehmen|hautreizung|caution|warning|keep out of reach|nicht verschlucken|ausspülen|vermeiden/i,80,'Nicht erkannt. Pflicht, soweit für das Produkt Warnhinweise vorgeschrieben sind.')],
+['Chargennummer','Art. 19 Abs. 1 lit. e',opt(LOT,40,'Nicht erkannt (oft eingeprägt oder auf Boden/Falz).')],
+['Verwendungszweck','Art. 19 Abs. 1 lit. f',opt(/anwendung|verwendung|auftragen|massier|waschen|reinigung|pflege|shampoo|creme|lotion|serum|spülung|deo|zahnpasta|sonnenschutz|apply|use/i,60,'Nicht erkannt. Nötig, wenn der Zweck nicht aus der Aufmachung klar ist.')],
+['Inhaltsstoffliste (INCI)','Art. 19 Abs. 1 lit. g',function(t){var s=snip(t,/ingredients|inhaltsstoffe|inci/i,800);if(!s)return/\baqua\b|\bwater\b/i.test(t)?R('pruefen','','Liste ohne Überschrift „Ingredients“ erkannt.'):R('fehlt','','Keine Inhaltsstoffliste erkannt.');var n=s.split(',').length;return n>=4?R('ok',n+' Einträge erkannt','Reihenfolge nach Gewichtsanteil und INCI-Namen bitte selbst prüfen.'):R('pruefen','Nur '+n+' Einträge erkannt','Liste evtl. abgeschnitten, bitte näher fotografieren.')}],
+['Duftstoffallergene und Nanomaterialien','Anhang III, Art. 19 Abs. 1 lit. g',function(t){var a=U(t.match(FRAG)),p=/parfum|fragrance|aroma/i.test(t),n=/nano/i.test(t),g=[];if(a.length)g.push('Duftstoffallergene: '+a.join(', '));if(n)g.push('„nano“ erwähnt');if(!p&&!a.length&&!n)return R('nicht_zutreffend','','Weder Parfum noch Nanomaterial erkannt.');return R('pruefen',g.join('; '),'Duftstoffallergene oberhalb der Schwellen (leave-on 0,001 %, rinse-off 0,01 %) einzeln nennen, Nanomaterialien mit „[nano]“.')}],
+['Sprache','Art. 19 Abs. 5',DE],
+['Werbeaussagen','VO (EU) Nr. 655/2013',claims(/dermatologisch getestet|hypoallergen|ohne parabene|natürlich|\bbio\b|vegan|anti-aging|klinisch getestet|sensitiv|\d+ ?%/gi,'Werbeaussagen müssen belegbar sein und dürfen nicht irreführen.')]];
+function analyze(text,mode,conf,label){
+var t=text.replace(/\s+/g,' ').trim(),L=mode==='food'?F:C;
+var pp=L.map(function(c){var r=c[2](t,conf);return{titel:c[0],norm:c[1],status:r.status,gefunden:r.gefunden,hinweis:r.hinweis}});
+var bad=pp.filter(function(p){return p.status==='fehlt'||p.status==='mangel'}).length,chk=pp.filter(function(p){return p.status==='pruefen'}).length,tips=[];
+if(conf!==null&&conf<65)tips.push('Text schlecht lesbar: schärfere Fotos bei gutem Licht, Etikett einzeln und nah fotografieren.');
+if(t.length<60)tips.push('Kaum Text erkannt: Etikett frontal und scharf fotografieren.');
+pp.forEach(function(p){if(p.status==='fehlt')tips.push('Foto der Stelle zu „'+p.titel+'“, falls vorhanden, aber nicht im Bild.')});
+return{name:label,gesamt:bad?'maengel':'konform',zusammenfassung:bad+' Mängel erkannt, '+chk+' Punkte bitte manuell prüfen. Geprüft wird nur, ob Angaben im Text vorkommen.',pruefpunkte:pp,fehlende_fotos:tips}}
+/*ENDENGINE*/
+var worker=null,texts=[];
+async function getW(){if(worker)return worker;$('#status').textContent='Lade Texterkennung …';
+worker=await Tesseract.createWorker('deu',1,{workerPath:'tesseract/worker.min.js',corePath:'tesseract/',langPath:'tesseract/lang',gzip:false,logger:function(m){if(m.status==='recognizing text')$('#status').textContent='Lese Text … '+Math.round(m.progress*100)+' %'}});return worker}
+$('#bRun').onclick=async function(){
+err('');$('#out').textContent='';
+if(!window.Tesseract){err('Texterkennung nicht geladen. Bitte die App neu starten.');return}
+busy=true;render();
+try{
+var w=await getW(),res=[];
+for(var i=0;i<items.length;i++){$('#status').textContent='Foto '+(i+1)+' von '+items.length+' …';var r=await w.recognize(items[i].blob);res.push({text:r.data.text||'',conf:r.data.confidence})}
+var groups=$('#sep').checked?res.map(function(x,i){return{r:[x],l:'Foto '+(i+1)}}):[{r:res,l:'Produkt (alle '+res.length+' Fotos)'}],prods=[];texts=[];
+groups.forEach(function(g){var tx=g.r.map(function(x){return x.text}).join('\n'),cf=g.r.reduce(function(s,x){return s+x.conf},0)/g.r.length;texts.push(tx);prods.push(analyze(tx,mode,cf,g.l))});
+show({produkte:prods});
+document.querySelectorAll('#out .prod').forEach(function(c,i){var d=esc(0,'details','chk');d.appendChild(esc(0,'summary','','Erkannter Text'));var p=esc(0,'p','f',texts[i]);p.style.whiteSpace='pre-wrap';d.appendChild(p);c.appendChild(d)});
+$('#status').textContent='Fertig.'
+}catch(e){err('Die Prüfung ist fehlgeschlagen. Bitte die App neu starten und erneut versuchen.');$('#status').textContent=''}
+finally{busy=false;render()}};
+render();
+})();
+</script>
+</body>
+</html>

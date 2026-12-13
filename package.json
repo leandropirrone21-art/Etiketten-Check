@@ -1,0 +1,12 @@
+{
+  "name": "etiketten-check",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@tesseract.js-data/deu": "^1.0.0",
+    "tesseract.js": "^7.0.0"
+  }
+}
